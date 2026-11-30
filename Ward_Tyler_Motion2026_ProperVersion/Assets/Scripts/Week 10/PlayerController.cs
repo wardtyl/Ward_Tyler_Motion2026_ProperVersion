@@ -1,9 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 
 public class PlayerController : MonoBehaviour
 {
@@ -12,19 +10,39 @@ public class PlayerController : MonoBehaviour
         left, right
     }
 
-    public float apexHeight;
-    public float apexTime;
+    public enum MoveState
+    {
+        idle, move, walk, jump
+    }
+    private MoveState currentMoveState = MoveState.idle;
+
+    private bool isDashing = false;
+
+
     public Rigidbody2D playerRB;
+    private float acceleration;
+    private float deceleration;
+    public float accelerationTime;
+    public float decelerationTime;
+    public float maxSpeed;
+    public float apexTime;
+    public float apexHeight;
     float gravity;
     float initialJumpVelocity;
     private bool wasJumpTriggered = false;
-    public float maxSpeed;
-    public float accelerationTime;
-    public float acceleration;
-    public float decelerationTime;
-    public float deceleration;
 
-    public FacingDirection facingDirection;
+    public float groundCheckDistance;
+
+    public LayerMask groundMask;
+    public float dashSpeed;
+    public float dashDuration;
+    private float timeDashing = 0f;
+    private bool dashTriggered;
+
+
+    //This is storing the last direction that the character has been facing
+    private FacingDirection lastFacingDirection = FacingDirection.right;
+    private Vector2 playerInput;
 
     // Start is called before the first frame update
     void Start()
@@ -32,46 +50,73 @@ public class PlayerController : MonoBehaviour
         gravity = -2 * apexHeight / (apexTime * apexTime);
         initialJumpVelocity = 2 * apexHeight / apexTime;
 
+
         acceleration = maxSpeed / accelerationTime;
         deceleration = maxSpeed / decelerationTime;
     }
 
-    // Update is called once per frame
     void FixedUpdate()
     {
         //The input from the player needs to be determined and then passed in the to the MovementUpdate which should
         //manage the actual movement of the character.
-        Vector2 playerInput = new Vector2();
-
-        if (Keyboard.current.rightArrowKey.isPressed)
-        {
-            playerInput.x += 1f;
-            facingDirection = FacingDirection.right;
-        }
-        if (Keyboard.current.leftArrowKey.isPressed)
-        {
-            playerInput.x -= 1f;
-            facingDirection = FacingDirection.left;
-        }
 
         MovementUpdate(playerInput);
     }
 
 
+    // Update is called once per frame
     void Update()
     {
-        //If the player provides input for a jump, give them the initial jump velocity
+        playerInput = new Vector2();
+        if (Keyboard.current.leftArrowKey.isPressed)
+        {
+            playerInput.x -= 1f;
+        }
+        if (Keyboard.current.rightArrowKey.isPressed)
+        {
+            playerInput.x += 1f;
+        }
+
         if (Keyboard.current.upArrowKey.wasPressedThisFrame)
         {
             wasJumpTriggered = true;
+        }
+        if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        {
+            dashTriggered = true;
+            isDashing = true;
         }
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
-        //need walking, rb stuff for jumping
-
         Vector2 currentVelocity = playerRB.linearVelocity;
+
+        if (!isDashing)
+        {
+            currentVelocity = WalkUpdate(playerInput, currentVelocity);
+        }
+        else
+        if (dashTriggered)
+        {
+                if (lastFacingDirection == FacingDirection.left)
+                {
+                    currentVelocity.x = -dashSpeed;
+                }
+                else
+                {
+                    currentVelocity.x = dashSpeed;
+                }
+                    dashTriggered = false;
+                
+        }
+
+        timeDashing += Time.deltaTime;
+        if (timeDashing > dashDuration)
+        {
+            isDashing = false;
+            timeDashing = 0f;
+        }
 
         //Apply the gravity that we calculate over time
         currentVelocity.y += gravity * Time.fixedDeltaTime;
@@ -84,54 +129,66 @@ public class PlayerController : MonoBehaviour
 
         playerRB.linearVelocity = currentVelocity;
 
-        //walking
-        Vector2 newVelocity = playerRB.linearVelocity;
+        //If we are not dashing, then apply input related stuff as normal (for horizontal motion)
+        currentVelocity = WalkUpdate(playerInput, currentVelocity);
+
+        playerRB.linearVelocity = currentVelocity;
+    }
+
+    private Vector2 WalkUpdate(Vector2 playerInput, Vector2 currentVelocity)
+    {
         if (playerInput.x != 0)
         {
-            //accelerate
-            newVelocity += playerInput * acceleration * Time.deltaTime;
+            currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
         }
         else
         {
-            newVelocity.x = Mathf.MoveTowards(newVelocity.x, 0, deceleration * Time.deltaTime);
-        }
-        playerRB.linearVelocity = newVelocity;
-    }
+            //Player is not pressing keys, so we are decelerating
+            float changeInXVelocity = Mathf.Sign(currentVelocity.x) * deceleration * Time.deltaTime;
 
+            //If the change would make the velocity switch directions, then stop
+            if (Mathf.Abs(changeInXVelocity) > Mathf.Abs(currentVelocity.x))
+            {
+                currentVelocity.x = 0f;
+            }
+            //Else, decelerate as normal
+            else
+            {
+                currentVelocity.x -= changeInXVelocity;
+            }
+        }
+
+        if (Mathf.Abs(currentVelocity.x) > maxSpeed)
+        {
+            currentVelocity.x = maxSpeed * Mathf.Sign(currentVelocity.x);
+        }
+
+        return currentVelocity;
+    }
 
     public bool IsWalking()
     {
-        if (Mathf.Abs(playerRB.linearVelocity.x) > 0.01f)
-        {
-            return true;
-        }
-        
-        
-           return false;
-        
+        return playerRB.linearVelocity.x != 0;
     }
-        
     public bool IsGrounded()
     {
-        //raycast physics 2d player, down, layermask
-        //need public layermask
-        return true;
+        //THE ORDER OF THE PARAMETERS MATTERS!!!
+        bool isGrounded = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
+        Debug.DrawLine(transform.position, transform.position + Vector3.down * groundCheckDistance, Color.red);
+        return isGrounded;
     }
 
     public FacingDirection GetFacingDirection()
     {
-        if (Keyboard.current.leftArrowKey.isPressed)
+        if (playerRB.linearVelocityX > 0)
         {
-            return FacingDirection.left;
+            lastFacingDirection = FacingDirection.right;
+        }
+        else if (playerRB.linearVelocityX < 0)
+        {
+            lastFacingDirection = FacingDirection.left;
         }
 
-        if (Keyboard.current.rightArrowKey.isPressed)
-        {
-            return FacingDirection.right;
-        }
-
-
-        return facingDirection;
-        
+        return lastFacingDirection;
     }
 }
