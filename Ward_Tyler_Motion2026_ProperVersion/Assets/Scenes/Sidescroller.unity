@@ -316,7 +316,7 @@ GameObject:
   - component: {fileID: 1054579210}
   - component: {fileID: 1054579209}
   - component: {fileID: 1054579211}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: GroundTilemap
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1709,19 +1709,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86a1ce42ea3e3dd44868493ae73ec06d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  apexHeight: 3
-  apexTime: 2
   playerRB: {fileID: 1433354317}
-  maxSpeed: 2
-  accelerationTime: 0.5
-  acceleration: 2
-  decelerationTime: 2
-  deceleration: 1
+  accelerationTime: 1.5
+  decelerationTime: 1.5
+  maxSpeed: 5
+  apexTime: 1
+  apexHeight: 3
   groundCheckDistance: 0.7
-  facingDirection: 0
   groundMask:
     serializedVersion: 2
     m_Bits: 8
+  dashSpeed: 5
+  dashDuration: 1
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
