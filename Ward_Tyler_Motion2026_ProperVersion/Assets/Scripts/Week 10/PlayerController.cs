@@ -38,6 +38,8 @@ public class PlayerController : MonoBehaviour
     public float dashDuration;
     private float timeDashing = 0f;
     private bool dashTriggered;
+    private bool chargingPlayer;
+    public float chargingTime;
     bool isGrounded;
 
     //This is storing the last direction that the character has been facing
@@ -95,8 +97,16 @@ public class PlayerController : MonoBehaviour
         //dashing movement input
         if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
         {
+            chargingPlayer = true;
             dashTriggered = true;
             isDashing = true;
+
+            if (Keyboard.current.leftShiftKey.wasReleasedThisFrame)
+            {
+                chargingPlayer = false;
+                //dashTriggered = true;
+                //isDashing = true;
+            }
         }
     }
 
@@ -104,6 +114,8 @@ public class PlayerController : MonoBehaviour
     {
         //Dashing
         Vector2 currentVelocity = playerRB.linearVelocity;
+        //dashDuration = chargingTime * dashSpeed;
+
 
         if (!isDashing)
         {
@@ -112,16 +124,18 @@ public class PlayerController : MonoBehaviour
         else
         if (dashTriggered)
         {
-                if (lastFacingDirection == FacingDirection.left)
-                {
-                    currentVelocity.x = -dashSpeed;
-                }
-                else
-                {
-                    currentVelocity.x = dashSpeed;
-                }
+                //if (chargingPlayer == false)
+                //{
+                    if (lastFacingDirection == FacingDirection.left)
+                    {
+                        currentVelocity.x = -dashSpeed;
+                    }
+                    else
+                    {
+                        currentVelocity.x = dashSpeed;
+                    }
                     dashTriggered = false;
-                
+                //}
         }
 
         timeDashing += Time.deltaTime;
