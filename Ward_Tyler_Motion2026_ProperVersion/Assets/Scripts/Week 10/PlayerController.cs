@@ -38,7 +38,7 @@ public class PlayerController : MonoBehaviour
     public float dashDuration;
     private float timeDashing = 0f;
     private bool dashTriggered;
-
+    bool isGrounded;
 
     //This is storing the last direction that the character has been facing
     private FacingDirection lastFacingDirection = FacingDirection.right;
@@ -67,6 +67,7 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        //walking movement input
         playerInput = new Vector2();
         if (Keyboard.current.leftArrowKey.isPressed)
         {
@@ -77,10 +78,21 @@ public class PlayerController : MonoBehaviour
             playerInput.x += 1f;
         }
 
+        //jumping movement input
         if (Keyboard.current.upArrowKey.wasPressedThisFrame)
         {
-            wasJumpTriggered = true;
+            //prevents double jumping
+            if (isGrounded == false)
+            {
+
+            }
+            else
+            {
+                wasJumpTriggered = true;
+            }
         }
+
+        //dashing movement input
         if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
         {
             dashTriggered = true;
@@ -90,6 +102,7 @@ public class PlayerController : MonoBehaviour
 
     private void MovementUpdate(Vector2 playerInput)
     {
+        //Dashing
         Vector2 currentVelocity = playerRB.linearVelocity;
 
         if (!isDashing)
@@ -118,13 +131,16 @@ public class PlayerController : MonoBehaviour
             timeDashing = 0f;
         }
 
+        //Jumping
         //Apply the gravity that we calculate over time
         currentVelocity.y += gravity * Time.fixedDeltaTime;
 
         if (wasJumpTriggered)
         {
+
             currentVelocity.y = initialJumpVelocity;
             wasJumpTriggered = false;
+
         }
 
         playerRB.linearVelocity = currentVelocity;
@@ -137,12 +153,14 @@ public class PlayerController : MonoBehaviour
 
     private Vector2 WalkUpdate(Vector2 playerInput, Vector2 currentVelocity)
     {
+        //acceleration
         if (playerInput.x != 0)
         {
             currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
         }
         else
         {
+            //decelerate
             //Player is not pressing keys, so we are decelerating
             float changeInXVelocity = Mathf.Sign(currentVelocity.x) * deceleration * Time.deltaTime;
 
@@ -168,23 +186,26 @@ public class PlayerController : MonoBehaviour
 
     public bool IsWalking()
     {
+        //adds walking animation
         return playerRB.linearVelocity.x != 0;
     }
     public bool IsGrounded()
     {
+        //Determines the jumping animation
         //THE ORDER OF THE PARAMETERS MATTERS!!!
-        bool isGrounded = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
+        isGrounded = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
         Debug.DrawLine(transform.position, transform.position + Vector3.down * groundCheckDistance, Color.red);
         return isGrounded;
     }
 
     public FacingDirection GetFacingDirection()
     {
-        if (playerRB.linearVelocityX > 0)
+        //What direction the character is facing
+        if (playerRB.linearVelocityX > 0.1)
         {
             lastFacingDirection = FacingDirection.right;
         }
-        else if (playerRB.linearVelocityX < 0)
+        else if (playerRB.linearVelocityX < -0.1)
         {
             lastFacingDirection = FacingDirection.left;
         }
