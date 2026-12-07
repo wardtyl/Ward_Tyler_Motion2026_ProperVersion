@@ -230,6 +230,8 @@ public class PlayerController : MonoBehaviour
         //playerRB.IsTouching();
 
         //isWallJumping = playerRB.IsTouching(wallMask);
+        
+        //two raycasts one vector left one right, both use ground mask
 
         //isWallJumping = Physics2D.Raycast(transform.position, Vector2.left + Vector2.right, wallCheckDistance, wallMask);
 
