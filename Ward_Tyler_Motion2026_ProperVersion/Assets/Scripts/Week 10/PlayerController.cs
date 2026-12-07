@@ -41,6 +41,10 @@ public class PlayerController : MonoBehaviour
     private bool chargingPlayer;
     public float chargingTime;
     bool isGrounded;
+    public bool isTouching;
+    public LayerMask wallMask;
+    bool isWallJumping;
+    public float wallCheckDistance;
 
     //This is storing the last direction that the character has been facing
     private FacingDirection lastFacingDirection = FacingDirection.right;
@@ -148,6 +152,14 @@ public class PlayerController : MonoBehaviour
         //Jumping
         //Apply the gravity that we calculate over time
         currentVelocity.y += gravity * Time.fixedDeltaTime;
+
+        //Rigidbody2D.IsTouching();
+
+        //playerRB.IsTouching();
+
+        //isWallJumping = playerRB.IsTouching(wallMask);
+
+        //isWallJumping = Physics2D.Raycast(transform.position, Vector2.left + Vector2.right, wallCheckDistance, wallMask);
 
         if (wasJumpTriggered)
         {
