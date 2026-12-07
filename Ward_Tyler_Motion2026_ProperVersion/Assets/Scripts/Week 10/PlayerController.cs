@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Events;
 
 public class PlayerController : MonoBehaviour
 {
@@ -10,11 +11,12 @@ public class PlayerController : MonoBehaviour
         left, right
     }
 
-    public enum MoveState
+    public enum VisualState
     {
         idle, move, walk, jump
     }
-    private MoveState currentMoveState = MoveState.idle;
+    private VisualState currentVisualState = VisualState.idle;
+    public UnityEvent<VisualState> onVisualStateChange;
 
     private bool isDashing = false;
 
@@ -25,26 +27,35 @@ public class PlayerController : MonoBehaviour
     public float accelerationTime;
     public float decelerationTime;
     public float maxSpeed;
+
     public float apexTime;
     public float apexHeight;
-    float gravity;
-    float initialJumpVelocity;
+    public float terminalSpeed;
+
+    private float gravity;
+    private float initialJumpVelocity;
     private bool wasJumpTriggered = false;
 
     public float groundCheckDistance;
-
     public LayerMask groundMask;
+
     public float dashSpeed;
     public float dashDuration;
     private float timeDashing = 0f;
     private bool dashTriggered;
+
     private bool chargingPlayer;
     public float chargingTime;
     bool isGrounded;
-    public bool isTouching;
+    private bool isTouching;
     public LayerMask wallMask;
     bool isWallJumping;
     public float wallCheckDistance;
+
+    public float coyoteTime;
+    private bool isJumping = false;
+    private Coroutine coyoteCoroutine;
+
 
     //This is storing the last direction that the character has been facing
     private FacingDirection lastFacingDirection = FacingDirection.right;
@@ -85,17 +96,16 @@ public class PlayerController : MonoBehaviour
         }
 
         //jumping movement input
-        if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame &&
+            (isGrounded || coyoteCoroutine != null)) //if grounded or coyote time has not been exceeded
         {
-            //prevents double jumping
-            if (isGrounded == false)
+            wasJumpTriggered = true;
+            if (coyoteCoroutine != null)
             {
-
+                StopCoroutine(coyoteCoroutine);
+                coyoteCoroutine = null;
             }
-            else
-            {
-                wasJumpTriggered = true;
-            }
+            isJumping = true;
         }
 
         //dashing movement input
@@ -112,6 +122,68 @@ public class PlayerController : MonoBehaviour
                 //isDashing = true;
             }
         }
+
+        StateUpdate();
+    }
+
+    //animations will help with stuff for next year
+    private void StateUpdate()
+    {
+        bool isWalking = IsWalking();
+        bool isGrounded = IsGrounded();
+
+        switch (currentVisualState)
+        {
+            case VisualState.idle:
+                //Do stuff because character is idle
+                if(isWalking)
+                {
+                    currentVisualState = VisualState.walk;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if(isGrounded)
+                {
+                    currentVisualState = VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+
+            case VisualState.walk:
+                if(!isWalking)
+                {
+                    currentVisualState = VisualState.walk;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                if(!isGrounded)
+                {
+                    currentVisualState |= VisualState.jump;
+                    onVisualStateChange.Invoke(currentVisualState);
+                }
+                break;
+
+            case VisualState.jump:
+                if (isGrounded)
+                {
+                    if (isWalking)
+                    {
+                        currentVisualState = VisualState.walk;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                    else
+                    {
+                        currentVisualState = VisualState.idle;
+                        onVisualStateChange.Invoke(currentVisualState);
+                    }
+                }
+                break;
+
+
+        }
+
+        //if (currentVisualState == VisualState.idle)
+        //{
+        //    //Do stuff because character is idle
+        //}
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -169,6 +241,13 @@ public class PlayerController : MonoBehaviour
 
         }
 
+        //We are capping the speed at which the player can fall
+        //so that it can't go faster than terminal speed 
+        if (Mathf.Abs(currentVelocity.y) < -terminalSpeed)
+        {
+            currentVelocity.y = -terminalSpeed * Mathf.Sign(currentVelocity.y);
+        }
+
         playerRB.linearVelocity = currentVelocity;
 
         //If we are not dashing, then apply input related stuff as normal (for horizontal motion)
@@ -217,11 +296,36 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
-        //Determines the jumping animation
+        //Determines the jumping animation and coyote time
         //THE ORDER OF THE PARAMETERS MATTERS!!!
-        isGrounded = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
-        Debug.DrawLine(transform.position, transform.position + Vector3.down * groundCheckDistance, Color.red);
+        bool areWeGroundedNow = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
+
+        if(isGrounded && !areWeGroundedNow && !isJumping)
+        {
+            coyoteCoroutine = StartCoroutine(CoyoteTimeUpdate());
+        }
+
+        if (!isGrounded && areWeGroundedNow)
+        {
+            isJumping = false;
+        }
+
+        isGrounded = areWeGroundedNow;
+
+        //Debug.DrawLine(transform.position, transform.position + Vector3.down * groundCheckDistance, Color.red);
         return isGrounded;
+    }
+
+    //coroutine will run for coyotetime seconds
+    IEnumerator CoyoteTimeUpdate()
+    {
+        float t = 0;
+        while ( t < coyoteTime)
+        {
+            yield return null;
+            t = Time.deltaTime;
+        }
+        
     }
 
     public FacingDirection GetFacingDirection()

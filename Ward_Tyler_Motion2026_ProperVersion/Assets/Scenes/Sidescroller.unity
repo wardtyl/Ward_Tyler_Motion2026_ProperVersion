@@ -1709,12 +1709,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86a1ce42ea3e3dd44868493ae73ec06d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  onVisualStateChange:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 11500000, guid: ffdd411a646bfb140b4df4f5fc97b74f, type: 3}
+        m_TargetAssemblyTypeName: 
+        m_MethodName: 
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
   playerRB: {fileID: 1433354317}
   accelerationTime: 1.5
   decelerationTime: 1.5
   maxSpeed: 5
-  apexTime: 1
-  apexHeight: 3
+  apexTime: 2
+  apexHeight: 4
+  terminalSpeed: 6
   groundCheckDistance: 0.7
   groundMask:
     serializedVersion: 2
@@ -1722,11 +1738,11 @@ MonoBehaviour:
   dashSpeed: 5
   dashDuration: 1
   chargingTime: 3
-  isTouching: 0
   wallMask:
     serializedVersion: 2
     m_Bits: 0
   wallCheckDistance: 0
+  coyoteTime: 3
 --- !u!4 &1433354315
 Transform:
   m_ObjectHideFlags: 0
