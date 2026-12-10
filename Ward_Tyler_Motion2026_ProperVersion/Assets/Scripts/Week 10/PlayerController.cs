@@ -56,6 +56,7 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime;
     private bool isJumping = false;
     private Coroutine coyoteCoroutine;
+    bool jumpWasPressed;
 
 
     //This is storing the last direction that the character has been facing
@@ -107,6 +108,11 @@ public class PlayerController : MonoBehaviour
                 coyoteCoroutine = null;
             }
             isJumping = true;
+        }
+
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame)
+        {
+            jumpWasPressed = true;
         }
 
         //dashing movement input
@@ -236,16 +242,23 @@ public class PlayerController : MonoBehaviour
 
             currentVelocity.y = initialJumpVelocity;
             wasJumpTriggered = false;
+            jumpWasPressed = false;
 
         }
-
+        
         //We are capping the speed at which the player can fall
         //so that it can't go faster than terminal speed 
-        if (Mathf.Abs(currentVelocity.y) < -terminalSpeed)
+        if (!isGrounded || currentVelocity.y > 0)
         {
-            currentVelocity.y = -terminalSpeed * Mathf.Sign(currentVelocity.y);
+            if (Mathf.Abs(currentVelocity.y) < -terminalSpeed)
+            {
+                currentVelocity.y = -terminalSpeed * Mathf.Sign(currentVelocity.y);
+            }
         }
-
+        else
+        {
+                currentVelocity.y = -0.1f;  
+        }
         playerRB.linearVelocity = currentVelocity;
 
         //If we are not dashing, then apply input related stuff as normal (for horizontal motion)
@@ -255,9 +268,11 @@ public class PlayerController : MonoBehaviour
 
         if (isWallJumpingLeft == true)
         {
-            if (Keyboard.current.upArrowKey.wasPressedThisFrame) 
+            print("anything");
+            if (jumpWasPressed == true) 
                 //&& (isGrounded || coyoteCoroutine != null)) //if grounded or coyote time has not been exceeded
             {
+                
                 wasJumpTriggered = true;
                 if (coyoteCoroutine != null)
                 {
@@ -265,12 +280,13 @@ public class PlayerController : MonoBehaviour
                     coyoteCoroutine = null;
                 }
                 isJumping = true;
+                jumpWasPressed = false;
             }
         }
 
         if (isWallJumpingRight)
         {
-            if (Keyboard.current.upArrowKey.wasPressedThisFrame) 
+            if (jumpWasPressed == true) 
                 /*&& (isGrounded || coyoteCoroutine != null))*/ //if grounded or coyote time has not been exceeded
             {
                 wasJumpTriggered = true;
@@ -280,6 +296,7 @@ public class PlayerController : MonoBehaviour
                     coyoteCoroutine = null;
                 }
                 isJumping = true;
+                jumpWasPressed = false;
             }
         }
     }
@@ -327,12 +344,12 @@ public class PlayerController : MonoBehaviour
         //Determines the jumping animation and coyote time
         //THE ORDER OF THE PARAMETERS MATTERS!!!
         bool areWeGroundedNow = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
-
+        
         if(isGrounded && !areWeGroundedNow && !isJumping)
         {
             coyoteCoroutine = StartCoroutine(CoyoteTimeUpdate());
         }
-
+       
         if (!isGrounded && areWeGroundedNow)
         {
             isJumping = false;
