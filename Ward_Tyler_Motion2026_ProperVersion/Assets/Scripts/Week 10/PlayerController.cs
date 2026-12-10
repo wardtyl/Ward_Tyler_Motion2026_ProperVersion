@@ -20,7 +20,7 @@ public class PlayerController : MonoBehaviour
 
     private bool isDashing = false;
 
-
+    
     public Rigidbody2D playerRB;
     private float acceleration;
     private float deceleration;
@@ -47,6 +47,7 @@ public class PlayerController : MonoBehaviour
     private bool chargingPlayer;
     public float chargingTime;
     bool isGrounded;
+
     private bool isTouching;
     public LayerMask wallMask;
     bool isWallJumping;
@@ -112,14 +113,14 @@ public class PlayerController : MonoBehaviour
         if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
         {
             chargingPlayer = true;
-            dashTriggered = true;
-            isDashing = true;
+            //dashTriggered = true;
+            //isDashing = true;
 
             if (Keyboard.current.leftShiftKey.wasReleasedThisFrame)
             {
                 chargingPlayer = false;
-                //dashTriggered = true;
-                //isDashing = true;
+                dashTriggered = true;
+                isDashing = true;
             }
         }
 
@@ -190,7 +191,7 @@ public class PlayerController : MonoBehaviour
     {
         //Dashing
         Vector2 currentVelocity = playerRB.linearVelocity;
-        //dashDuration = chargingTime * dashSpeed;
+        dashDuration = chargingTime * dashSpeed;
 
 
         if (!isDashing)
@@ -200,8 +201,8 @@ public class PlayerController : MonoBehaviour
         else
         if (dashTriggered)
         {
-                //if (chargingPlayer == false)
-                //{
+                if (chargingPlayer == false)
+                {
                     if (lastFacingDirection == FacingDirection.left)
                     {
                         currentVelocity.x = -dashSpeed;
@@ -211,7 +212,7 @@ public class PlayerController : MonoBehaviour
                         currentVelocity.x = dashSpeed;
                     }
                     dashTriggered = false;
-                //}
+                }
         }
 
         timeDashing += Time.deltaTime;
@@ -225,15 +226,10 @@ public class PlayerController : MonoBehaviour
         //Apply the gravity that we calculate over time
         currentVelocity.y += gravity * Time.fixedDeltaTime;
 
-        //Rigidbody2D.IsTouching();
-
-        //playerRB.IsTouching();
-
-        //isWallJumping = playerRB.IsTouching(wallMask);
-        
         //two raycasts one vector left one right, both use ground mask
 
-        //isWallJumping = Physics2D.Raycast(transform.position, Vector2.left + Vector2.right, wallCheckDistance, wallMask);
+        bool isWallJumpingLeft = Physics2D.Raycast(transform.position, Vector2.left, wallCheckDistance, groundMask);
+        bool isWallJumpingRight = Physics2D.Raycast(transform.position, Vector2.right, wallCheckDistance, groundMask);
 
         if (wasJumpTriggered)
         {
@@ -256,6 +252,36 @@ public class PlayerController : MonoBehaviour
         currentVelocity = WalkUpdate(playerInput, currentVelocity);
 
         playerRB.linearVelocity = currentVelocity;
+
+        if (isWallJumpingLeft == true)
+        {
+            if (Keyboard.current.upArrowKey.wasPressedThisFrame) 
+                //&& (isGrounded || coyoteCoroutine != null)) //if grounded or coyote time has not been exceeded
+            {
+                wasJumpTriggered = true;
+                if (coyoteCoroutine != null)
+                {
+                    StopCoroutine(coyoteCoroutine);
+                    coyoteCoroutine = null;
+                }
+                isJumping = true;
+            }
+        }
+
+        if (isWallJumpingRight)
+        {
+            if (Keyboard.current.upArrowKey.wasPressedThisFrame) 
+                /*&& (isGrounded || coyoteCoroutine != null))*/ //if grounded or coyote time has not been exceeded
+            {
+                wasJumpTriggered = true;
+                if (coyoteCoroutine != null)
+                {
+                    StopCoroutine(coyoteCoroutine);
+                    coyoteCoroutine = null;
+                }
+                isJumping = true;
+            }
+        }
     }
 
     private Vector2 WalkUpdate(Vector2 playerInput, Vector2 currentVelocity)
