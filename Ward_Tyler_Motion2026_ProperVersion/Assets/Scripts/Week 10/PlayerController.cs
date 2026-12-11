@@ -58,6 +58,10 @@ public class PlayerController : MonoBehaviour
     private Coroutine coyoteCoroutine;
     bool jumpWasPressed;
 
+    bool isCounting;
+    public float timer;
+    float maxChargeTime = 3;
+
 
     //This is storing the last direction that the character has been facing
     private FacingDirection lastFacingDirection = FacingDirection.right;
@@ -114,20 +118,55 @@ public class PlayerController : MonoBehaviour
         {
             jumpWasPressed = true;
         }
+        
 
-        //dashing movement input
+        //dashing input
+        //if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        //{
+        //    //timer starts
+        //    isCounting = true;
+        //}
+
+
+        //    timer += Time.deltaTime;
+        //    if (timer > maxChargeTime)
+        //    {
+        //        timer = maxChargeTime;
+        //    }
+
+
+        //if (Keyboard.current.leftShiftKey.wasReleasedThisFrame)
+        //{
+        //    dashTriggered = true;
+        //    isDashing = true;
+
+        //    isCounting = false;
+
+        //    //timer end
+        //}
+
+        //dashing input
         if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
         {
-            chargingPlayer = true;
-            //dashTriggered = true;
-            //isDashing = true;
+            //timer starts
+            isCounting = true;
+        }
 
-            if (Keyboard.current.leftShiftKey.wasReleasedThisFrame)
-            {
-                chargingPlayer = false;
-                dashTriggered = true;
-                isDashing = true;
-            }
+        if (isCounting && timer < maxChargeTime)
+        {
+            timer += Time.deltaTime;
+
+        }
+
+
+        if (Keyboard.current.leftShiftKey.wasReleasedThisFrame)
+        {
+            dashTriggered = true;
+            isDashing = true;
+
+            isCounting = false;
+
+            //timer end
         }
 
         StateUpdate();
@@ -197,7 +236,7 @@ public class PlayerController : MonoBehaviour
     {
         //Dashing
         Vector2 currentVelocity = playerRB.linearVelocity;
-        dashDuration = chargingTime * dashSpeed;
+        
 
 
         if (!isDashing)
@@ -207,15 +246,18 @@ public class PlayerController : MonoBehaviour
         else
         if (dashTriggered)
         {
+                dashSpeed = timer;
                 if (chargingPlayer == false)
                 {
                     if (lastFacingDirection == FacingDirection.left)
                     {
-                        currentVelocity.x = -dashSpeed;
+                        currentVelocity.x = -dashSpeed * timer;
+                        timer = 0;
                     }
                     else
                     {
-                        currentVelocity.x = dashSpeed;
+                        currentVelocity.x = dashSpeed * timer;
+                        timer = 0;
                     }
                     dashTriggered = false;
                 }
@@ -232,22 +274,21 @@ public class PlayerController : MonoBehaviour
         //Apply the gravity that we calculate over time
         currentVelocity.y += gravity * Time.fixedDeltaTime;
 
-        //two raycasts one vector left one right, both use ground mask
+        //two raycasts one vector left one right, both use ground mask to enable wall jump on both sides
 
         bool isWallJumpingLeft = Physics2D.Raycast(transform.position, Vector2.left, wallCheckDistance, groundMask);
         bool isWallJumpingRight = Physics2D.Raycast(transform.position, Vector2.right, wallCheckDistance, groundMask);
 
         if (wasJumpTriggered)
         {
-
             currentVelocity.y = initialJumpVelocity;
             wasJumpTriggered = false;
             jumpWasPressed = false;
-
         }
         
         //We are capping the speed at which the player can fall
         //so that it can't go faster than terminal speed 
+        //allows the player to get 
         if (!isGrounded || currentVelocity.y > 0)
         {
             if (Mathf.Abs(currentVelocity.y) < -terminalSpeed)
@@ -268,7 +309,6 @@ public class PlayerController : MonoBehaviour
 
         if (isWallJumpingLeft == true)
         {
-            print("anything");
             if (jumpWasPressed == true) 
                 //&& (isGrounded || coyoteCoroutine != null)) //if grounded or coyote time has not been exceeded
             {
